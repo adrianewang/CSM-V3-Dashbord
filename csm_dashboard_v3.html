@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Time2Staff · CSM Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --orange:#FE7322;--orange-lt:#FE732214;--orange-bd:#FE732240;
+  --dark:#343434;--black:#000;--white:#fff;
+  --g50:#F8F8F8;--g100:#F0F0F0;--g200:#E0E0E0;--g400:#AAAAAA;--g600:#666;
+  --green:#16a34a;--green-lt:#f0fdf4;--red:#dc2626;--red-lt:#fef2f2;
+  --yellow:#ca8a04;--yellow-lt:#fefce8;
+  --r:8px;--sidebar:200px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:-apple-system,"Segoe UI",system-ui,sans-serif;background:var(--g50);color:var(--dark);font-size:13px;display:flex;min-height:100vh}
+#sb{width:var(--sidebar);background:var(--dark);position:fixed;top:0;left:0;bottom:0;z-index:200;display:flex;flex-direction:column;overflow-y:auto}
+.sb-brand{padding:16px;border-bottom:1px solid rgba(255,255,255,.08);display:flex;align-items:center;gap:8px}
+.sb-mark{width:28px;height:28px;background:var(--orange);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:#fff}
+.sb-name{font-size:13px;font-weight:700;color:#fff;letter-spacing:-.2px;line-height:1.2}
+.sb-role{font-size:9px;color:rgba(255,255,255,.35);letter-spacing:.5px;text-transform:uppercase}
+.sb-sec{padding:14px 14px 4px;font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:rgba(255,255,255,.25)}
+.nl{display:flex;align-items:center;gap:8px;padding:7px 14px;margin:1px 6px;border-radius:6px;font-size:11px;font-weight:500;color:rgba(255,255,255,.5);cursor:pointer;text-decoration:none;transition:.12s}
+.nl:hover{background:rgba(255,255,255,.07);color:#fff}
+.nl.active{background:var(--orange);color:#fff}
+.nl .ni{font-size:13px;width:15px;text-align:center;flex-shrink:0}
+.nl.sub{padding-left:28px;font-size:10px}
+.sb-foot{margin-top:auto;padding:12px 14px;font-size:10px;color:rgba(255,255,255,.2)}
+#main{margin-left:var(--sidebar);flex:1;display:flex;flex-direction:column}
+#tb{position:sticky;top:0;z-index:100;background:#fff;border-bottom:1px solid var(--g200);height:56px;display:flex;align-items:center;padding:0 22px;gap:14px;flex-wrap:wrap}
+.tb-lbl{font-size:9px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--g400);white-space:nowrap}
+.pbtn{padding:4px 10px;border:1px solid var(--g200);border-radius:5px;font-size:11px;font-weight:600;background:#fff;color:var(--g600);cursor:pointer;transition:.1s}
+.pbtn:hover,.pbtn.active{background:var(--orange);color:#fff;border-color:var(--orange)}
+.dinp{padding:4px 8px;border:1px solid var(--g200);border-radius:5px;font-size:11px;color:var(--dark);background:#fff;font-family:inherit}
+.divh{width:1px;height:22px;background:var(--g200);flex-shrink:0}
+.tb-badge{margin-left:auto;padding:3px 10px;background:var(--orange-lt);color:var(--orange);border-radius:20px;font-size:10px;font-weight:700;border:1px solid var(--orange-bd)}
+#content{padding:22px;display:flex;flex-direction:column;gap:28px}
+.sec{display:flex;flex-direction:column;gap:12px}
+.sec-hdr{display:flex;align-items:center;gap:8px;padding-bottom:8px;border-bottom:2px solid var(--orange)}
+.sec-num{font-size:9px;font-weight:800;color:var(--orange);letter-spacing:1px;text-transform:uppercase}
+.sec-title{font-size:13px;font-weight:800;color:var(--black);letter-spacing:-.3px}
+.sec-sub{font-size:10px;color:var(--g400);margin-left:auto}
+.g{display:grid;gap:12px}
+.g4{grid-template-columns:repeat(4,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g2{grid-template-columns:1fr 1fr}
+.g21{grid-template-columns:2fr 1fr}
+.card{background:#fff;border:1px solid var(--g200);border-radius:var(--r);padding:14px}
+.card-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--g400);margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.kv{font-size:26px;font-weight:800;letter-spacing:-1px;line-height:1;color:var(--black);margin-bottom:4px}
+.kv.acc{color:var(--orange)}
+.kv.sm{font-size:18px}
+.ks{font-size:11px;color:var(--g400);margin-bottom:6px}
+.kd{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:20px;font-size:10px;font-weight:700}
+.up{background:var(--green-lt);color:var(--green)}
+.dn{background:var(--red-lt);color:var(--red)}
+.churn-list{margin-top:8px;display:none;font-size:11px}
+.churn-list.open{display:block}
+.churn-item{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--g100);color:var(--g600)}
+.churn-item:last-child{border-bottom:none}
+.dt{width:100%;border-collapse:collapse;font-size:12px}
+.dt th{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--g400);padding:5px 8px;text-align:left;border-bottom:1px solid var(--g200);white-space:nowrap;cursor:pointer;user-select:none}
+.dt th:hover{color:var(--orange)}
+.dt th.r,.dt td.r{text-align:right}
+.dt td{padding:6px 8px;border-bottom:1px solid var(--g50);vertical-align:middle}
+.dt tr:last-child td{border-bottom:none}
+.dt tr:hover td{background:var(--g50)}
+.pill{display:inline-block;padding:2px 7px;border-radius:20px;font-size:10px;font-weight:700}
+.p-ok{background:var(--green-lt);color:var(--green)}
+.p-warn{background:var(--yellow-lt);color:var(--yellow)}
+.p-red{background:var(--red-lt);color:var(--red)}
+.p-neu{background:var(--g100);color:var(--g600)}
+.p-or{background:var(--orange-lt);color:var(--orange);border:1px solid var(--orange-bd)}
+.tab-row{display:flex;gap:3px;margin-bottom:12px}
+.tbtn{padding:4px 12px;border:1px solid var(--g200);border-radius:5px;font-size:11px;font-weight:600;background:#fff;color:var(--g400);cursor:pointer;transition:.1s}
+.tbtn.active{background:var(--dark);color:#fff;border-color:var(--dark)}
+.tbtn:hover:not(.active){border-color:var(--dark);color:var(--dark)}
+.nrr-banner{background:var(--dark);border-radius:var(--r);padding:20px 24px;display:flex;align-items:center;gap:24px;flex-wrap:wrap;margin-bottom:12px}
+.nrr-formula{font-size:12px;color:rgba(255,255,255,.5);font-style:italic;line-height:1.6}
+.nrr-formula strong{color:rgba(255,255,255,.85);font-style:normal}
+.nrr-val{font-size:48px;font-weight:900;letter-spacing:-2px;line-height:1;white-space:nowrap}
+.nrr-expl{flex:1;min-width:200px;font-size:12px;line-height:1.5;padding:10px 14px;border-radius:6px;font-weight:500}
+.wf-card{background:#fff;border:1px solid var(--g200);border-radius:var(--r);padding:14px;margin-bottom:12px}
+.acc-item{border:1px solid var(--g200);border-radius:6px;overflow:hidden;margin-bottom:6px}
+.acc-hdr{padding:10px 14px;background:var(--g50);cursor:pointer;display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:700;color:var(--dark);user-select:none}
+.acc-hdr:hover{background:var(--g100)}
+.acc-hdr .chev{font-size:10px;transition:.2s;display:inline-block}
+.acc-hdr.open .chev{transform:rotate(180deg)}
+.acc-body{display:none;padding:12px;overflow-x:auto}
+.acc-body.open{display:block}
+.tscroll{max-height:320px;overflow-y:auto}
+.tscroll::-webkit-scrollbar{width:4px}
+.tscroll::-webkit-scrollbar-thumb{background:var(--g200);border-radius:2px}
+.warn-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:middle}
+.w-red{background:var(--red);animation:wp 1.4s ease-in-out infinite}
+.w-ora{background:#f59e0b}
+.w-gry{background:var(--g400)}
+@keyframes wp{0%,100%{opacity:1}50%{opacity:.3}}
+.chip-row{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px}
+.chip{padding:3px 9px;border-radius:20px;font-size:10px;font-weight:700;cursor:pointer;border:1.5px solid transparent;user-select:none;transition:.1s}
+.chip.on{border-color:currentColor}
+.chip.off{opacity:.35;background:var(--g100)!important;color:var(--g400)!important;border-color:transparent!important}
+.split-kpi{display:grid;grid-template-columns:1fr 1fr;gap:10px;border-top:1px solid var(--g100);padding-top:10px;margin-top:10px}
+.split-half{padding:8px 10px;background:var(--g50);border-radius:6px}
+.split-lbl{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--g400);margin-bottom:4px}
+canvas{max-width:100%}
+</style>
+</head>
+<body>
+
+<nav id="sb">
+  <div class="sb-brand">
+    <div class="sb-mark">T2</div>
+    <div><div class="sb-name">Time2Staff</div><div class="sb-role">CSM Dashboard</div></div>
+  </div>
+  <div class="sb-sec">Seksjoner</div>
+  <a class="nl active" href="#s1"><span class="ni">📊</span>Nøkkeltall</a>
+  <a class="nl" href="#s2"><span class="ni">👥</span>Kundelister</a>
+  <a class="nl sub" href="#s-6mnd"><span class="ni">😴</span>6 mnd inaktive</a>
+  <a class="nl sub" href="#s-vakans"><span class="ni">🔓</span>Åpne vakanser</a>
+  <a class="nl" href="#s-nysalg"><span class="ni">🆕</span>Nysalg</a>
+  <a class="nl" href="#s-topp"><span class="ni">🏆</span>Kundetopper</a>
+  <a class="nl" href="#s4"><span class="ni">📈</span>NRR</a>
+  <div class="sb-foot">Jun 2026 · Q2</div>
+</nav>
+
+<div id="main">
+  <div id="tb">
+    <span class="tb-lbl">Periode</span>
+    <button class="pbtn active" onclick="setPeriod('month',this)">Måned</button>
+    <button class="pbtn" onclick="setPeriod('quarter',this)">Kvartal</button>
+    <button class="pbtn" onclick="setPeriod('year',this)">År</button>
+    <div class="divh"></div>
+    <span class="tb-lbl">Egendefinert</span>
+    <input type="date" class="dinp" id="dfrom" value="2026-06-01" onchange="setCustom()">
+    <span style="font-size:11px;color:var(--g400)">–</span>
+    <input type="date" class="dinp" id="dto" value="2026-06-30" onchange="setCustom()">
+    <span class="tb-badge" id="period-badge">Juni 2026</span>
+  </div>
+
+  <div id="content">
+
+    <!-- S1 -->
+    <section class="sec" id="s1">
+      <div class="sec-hdr">
+        <span class="sec-num">01</span><span class="sec-title">Nøkkeltall</span>
+        <span class="sec-sub">Fill rate · Portefølje · Churn</span>
+      </div>
+      <div class="g g4">
+        <div class="card">
+          <div class="card-title">Fill rate</div>
+          <div class="kv acc" id="k-fr">81%</div>
+          <div class="ks">andel besatte vakter</div>
+          <span class="kd up" id="k-fr-d">↑ +2.1%</span>
+        </div>
+        <div class="card">
+          <div class="card-title">Aktive kunder</div>
+          <div class="kv" id="k-active">—</div>
+          <div class="ks">med omsetning i perioden</div>
+          <span class="kd" id="k-active-d">—</span>
+          <div style="display:flex;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid var(--g100)">
+            <div style="flex:1">
+              <div class="split-lbl">Totalt i porteføljen</div>
+              <div style="font-size:18px;font-weight:800;color:var(--dark)" id="k-total">—</div>
+            </div>
+            <div style="flex:1">
+              <div class="split-lbl">Andel aktive</div>
+              <div style="font-size:18px;font-weight:800" id="k-andel">—</div>
+              <span class="pill" id="k-andel-pill" style="font-size:10px;margin-top:4px;display:inline-block">—</span>
+            </div>
+          </div>
+        </div>
+        <div class="card" style="grid-column:span 2">
+          <div class="card-title">Gj.sn. omsetning per kunde</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:4px">
+            <div class="split-half">
+              <div class="split-lbl">Total omsetning — hele porteføljen</div>
+              <div class="kv sm" id="k-rev-total">—</div>
+              <div class="ks" style="margin-top:3px">alle kunder i perioden</div>
+            </div>
+            <div class="split-half">
+              <div class="split-lbl">Per aktive kunde</div>
+              <div class="kv sm" id="k-avg-active">—</div>
+              <div class="ks" style="margin-top:3px">total / antall aktive</div>
+              <span class="kd" id="k-avg-active-d">—</span>
+            </div>
+            <div class="split-half">
+              <div class="split-lbl">Per aktive — ekskl. høye ekstremverdier</div>
+              <div class="kv sm" id="k-avg-trim">—</div>
+              <div class="ks" style="margin-top:3px">fjerner topp 10%</div>
+              <span class="kd" id="k-avg-trim-d">—</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Churn modul -->
+      <div class="card">
+        <div class="card-title">Churn — velg periode</div>
+        <!-- KPI chips -->
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px">
+          <div style="background:var(--g50);border-radius:6px;padding:10px 12px">
+            <div class="split-lbl">Churn %</div>
+            <div style="font-size:24px;font-weight:800;line-height:1;margin:4px 0" id="ch-pct">—</div>
+            <span class="pill" id="ch-pct-pill">—</span>
+          </div>
+          <div style="background:var(--g50);border-radius:6px;padding:10px 12px">
+            <div class="split-lbl">Antall churnet</div>
+            <div style="font-size:24px;font-weight:800;color:var(--red);line-height:1;margin:4px 0" id="ch-count">—</div>
+            <div class="ks">kunder i perioden</div>
+          </div>
+          <div style="background:var(--g50);border-radius:6px;padding:10px 12px">
+            <div class="split-lbl">Estimert omsetning tapt</div>
+            <div style="font-size:20px;font-weight:800;color:var(--red);line-height:1;margin:4px 0" id="ch-rev">—</div>
+            <div class="ks">i valgt vindu</div>
+          </div>
+          <div style="background:var(--g50);border-radius:6px;padding:10px 12px">
+            <div class="split-lbl">Forrige tilsvarende periode</div>
+            <div style="font-size:24px;font-weight:800;line-height:1;margin:4px 0" id="ch-prev">—</div>
+            <span class="kd" id="ch-prev-d">—</span>
+          </div>
+        </div>
+        <!-- Period toggle -->
+        <div class="tab-row" style="margin-bottom:12px">
+          <button class="tbtn active" onclick="setChurnWindow(30,this)">30 dager</button>
+          <button class="tbtn" onclick="setChurnWindow(60,this)">60 dager</button>
+          <button class="tbtn" onclick="setChurnWindow(90,this)">90 dager</button>
+          <button class="tbtn" onclick="setChurnWindow(180,this)">6 måneder</button>
+          <button class="tbtn" onclick="setChurnWindow(365,this)">12 måneder</button>
+        </div>
+        <!-- Scrollable customer list -->
+        <div id="ch-list" style="max-height:220px;overflow-y:auto;border:1px solid var(--g200);border-radius:6px"></div>
+      </div>
+    </section>
+
+    <!-- S2 -->
+    <section class="sec" id="s2">
+      <div class="sec-hdr">
+        <span class="sec-num">02</span><span class="sec-title">Kundelister</span>
+        <span class="sec-sub">Reddet · Faresone</span>
+      </div>
+      <div class="g g2">
+        <div class="card">
+          <div class="card-title">♻️ Kunder reddet
+            <span style="font-size:9px;color:var(--green);background:var(--green-lt);padding:2px 6px;border-radius:10px;font-weight:600;text-transform:none;letter-spacing:0">Inaktive 6+ mnd → aktive igjen</span>
+          </div>
+          <div class="tscroll">
+            <table class="dt"><thead><tr>
+              <th data-col="0" data-tid="tb-reddet">Kunde ↕</th>
+              <th data-col="1" data-tid="tb-reddet">Region ↕</th>
+              <th class="r" data-col="2" data-num="1" data-tid="tb-reddet">Mnd inaktiv ↕</th>
+              <th class="r" data-col="3" data-num="1" data-tid="tb-reddet">Rev. før ↕</th>
+              <th class="r" data-col="4" data-num="1" data-tid="tb-reddet">Rev. nå ↕</th>
+              <th data-col="5" data-tid="tb-reddet">Reaktivert ↕</th>
+            </tr></thead>
+            <tbody id="tb-reddet"></tbody></table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">🚨 Kunder i faresonen
+            <span style="font-size:9px;color:var(--red);background:var(--red-lt);padding:2px 6px;border-radius:10px;font-weight:600;text-transform:none;letter-spacing:0">Ikke publisert 300+ dager</span>
+          </div>
+          <div class="tscroll">
+            <table class="dt"><thead><tr>
+              <th data-col="0" data-tid="tb-fare">Kunde ↕</th>
+              <th data-col="1" data-tid="tb-fare">Region ↕</th>
+              <th class="r" data-col="2" data-num="1" data-tid="tb-fare">Dager siden ↕</th>
+              <th class="r" data-col="3" data-num="1" data-tid="tb-fare">Omsetn. i fare ↕</th>
+              <th>Varsel</th>
+            </tr></thead>
+            <tbody id="tb-fare"></tbody></table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6 MND -->
+    <section class="sec" id="s-6mnd">
+      <div class="sec-hdr" style="border-bottom-color:var(--dark)">
+        <span class="sec-num" style="color:var(--dark)">02a</span>
+        <span class="sec-title">Kunder uten aktivitet siste 6 måneder</span>
+        <span class="sec-sub">Hadde omsetning — nå inaktive</span>
+      </div>
+      <div class="card">
+        <div class="tscroll">
+          <table class="dt"><thead><tr>
+            <th data-col="0" data-tid="tb-6mnd">Kunde ↕</th>
+            <th data-col="1" data-tid="tb-6mnd">Region ↕</th>
+            <th data-col="2" data-tid="tb-6mnd">Segment ↕</th>
+            <th data-col="3" data-tid="tb-6mnd">Siste aktive mnd ↕</th>
+            <th class="r" data-col="4" data-num="1" data-tid="tb-6mnd">Omsetn. siste periode ↕</th>
+            <th class="r" data-col="5" data-num="1" data-tid="tb-6mnd">Estimert tapt (6 mnd) ↕</th>
+          </tr></thead>
+          <tbody id="tb-6mnd"></tbody></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VAKANSER -->
+    <section class="sec" id="s-vakans">
+      <div class="sec-hdr" style="border-bottom-color:var(--dark)">
+        <span class="sec-num" style="color:var(--dark)">02b</span>
+        <span class="sec-title">Åpne ledige vakter — alle regioner</span>
+        <span class="sec-sub">Neste 7 dager</span>
+      </div>
+      <div class="card">
+        <div class="card-title">Filtrer på region: <div class="chip-row" id="vak-chips"></div></div>
+        <div class="tscroll">
+          <table class="dt"><thead><tr>
+            <th data-col="0" data-tid="tb-vak">Kunde ↕</th>
+            <th data-col="1" data-tid="tb-vak">Region ↕</th>
+            <th data-col="2" data-tid="tb-vak">Rolle ↕</th>
+            <th class="r" data-col="3" data-num="1" data-tid="tb-vak">Ledige ↕</th>
+            <th data-col="4" data-tid="tb-vak">Dato ↕</th>
+            <th>Kl.</th>
+            <th class="r" data-col="6" data-num="1" data-tid="tb-vak">Forv. omsetn. ↕</th>
+          </tr></thead>
+          <tbody id="tb-vak"></tbody></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- NYSALG -->
+    <section class="sec" id="s-nysalg">
+      <div class="sec-hdr">
+        <span class="sec-num">03</span><span class="sec-title">Nysalg</span>
+        <span class="sec-sub">Nye kunder · Kohortomsetning</span>
+      </div>
+      <div class="g g2">
+        <div class="card">
+          <div class="card-title">🆕 Nye kunder — onboardet i perioden</div>
+          <div class="tscroll">
+            <table class="dt"><thead><tr>
+              <th data-col="0" data-tid="tb-ny">Kundenavn ↕</th>
+              <th data-col="1" data-tid="tb-ny">Region ↕</th>
+              <th data-col="2" data-tid="tb-ny">Segment ↕</th>
+              <th data-col="3" data-tid="tb-ny">Onboarding ↕</th>
+              <th class="r" data-col="4" data-num="1" data-tid="tb-ny">Omsetning ↕</th>
+              <th class="r" data-col="5" data-num="1" data-tid="tb-ny">Antall vakter ↕</th>
+            </tr></thead>
+            <tbody id="tb-ny"></tbody></table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">📊 Nysalgsomsetning per kundekohort</div>
+          <canvas id="cohortChart" height="180"></canvas>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px">
+            <div style="display:flex;align-items:center;gap:4px;font-size:10px"><div style="width:9px;height:9px;border-radius:2px;background:#7c3aed"></div>0–30 dager</div>
+            <div style="display:flex;align-items:center;gap:4px;font-size:10px"><div style="width:9px;height:9px;border-radius:2px;background:#0ea5e9"></div>30–60 dager</div>
+            <div style="display:flex;align-items:center;gap:4px;font-size:10px"><div style="width:9px;height:9px;border-radius:2px;background:#10b981"></div>60–90 dager</div>
+            <div style="display:flex;align-items:center;gap:4px;font-size:10px"><div style="width:9px;height:9px;border-radius:2px;background:#f59e0b"></div>90+ dager</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TOPP -->
+    <section class="sec" id="s-topp">
+      <div class="sec-hdr">
+        <span class="sec-num">04</span><span class="sec-title">Kundetopper</span>
+        <span class="sec-sub">Topp kunder — valgfri periode</span>
+      </div>
+      <div class="card">
+        <div class="card-title">📅 Topp kunder — egendefinert periode
+          <div style="display:flex;gap:4px">
+            <button class="tbtn active" onclick="setMndTop(10,this)">Topp 10</button>
+            <button class="tbtn" onclick="setMndTop(20,this)">Topp 20</button>
+          </div>
+        </div>
+        <!-- Date range picker -->
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;padding:10px 12px;background:var(--g50);border-radius:6px;flex-wrap:wrap">
+          <span style="font-size:10px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--g400)">Periode</span>
+          <input type="date" id="topp-from" class="dinp" value="2026-01-01" onchange="renderToppers()">
+          <span style="font-size:11px;color:var(--g400)">–</span>
+          <input type="date" id="topp-to" class="dinp" value="2026-06-30" onchange="renderToppers()">
+          <div style="display:flex;gap:4px;flex-wrap:wrap">
+            <button class="tbtn" data-preset="month" onclick="setToppPreset('month',this)">Denne mnd</button>
+            <button class="tbtn" data-preset="quarter" onclick="setToppPreset('quarter',this)">Q2 2026</button>
+            <button class="tbtn active" data-preset="ytd" onclick="setToppPreset('ytd',this)">YTD</button>
+            <button class="tbtn" data-preset="year" onclick="setToppPreset('year',this)">12 mnd</button>
+          </div>
+          <span style="font-size:11px;color:var(--orange);font-weight:600;margin-left:auto" id="topp-period-lbl">1. jan – 30. jun 2026</span>
+        </div>
+        <div class="tscroll">
+          <table class="dt"><thead><tr>
+            <th style="width:22px"></th>
+            <th data-col="1" data-tid="tb-mnd">Kunde ↕</th>
+            <th data-col="2" data-tid="tb-mnd">Region ↕</th>
+            <th class="r" data-col="3" data-num="1" data-tid="tb-mnd">Omsetning i perioden ↕</th>
+            <th class="r" data-col="4" data-num="1" data-tid="tb-mnd">vs forrige periode ↕</th>
+            <th class="r" data-col="5" data-num="1" data-tid="tb-mnd">Endring % ↕</th>
+          </tr></thead>
+          <tbody id="tb-mnd"></tbody></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- NRR -->
+    <section class="sec" id="s4">
+      <div class="sec-hdr">
+        <span class="sec-num">06</span><span class="sec-title">Net Revenue Retention (NRR)</span>
+        <span class="sec-sub">Per komponent — kundenivå</span>
+      </div>
+      <div class="nrr-banner">
+        <div>
+          <div class="nrr-formula">
+            <strong>NRR</strong> = (Startomsetning + <strong style="color:#22c55e">Ekspansjon</strong> − <strong style="color:#f59e0b">Kontraksjon</strong> − <strong style="color:var(--red)">Churn</strong>) / Startomsetning × 100
+          </div>
+          <div style="margin-top:6px;font-size:10px;color:rgba(255,255,255,.3)">Mål: 105–115%</div>
+        </div>
+        <div style="text-align:center">
+          <div class="nrr-val" id="nrr-val">—</div>
+          <div style="font-size:10px;color:rgba(255,255,255,.4);margin-top:4px">NRR</div>
+        </div>
+        <div class="nrr-expl" id="nrr-expl"></div>
+      </div>
+      <div class="wf-card">
+        <div class="card-title">Waterfall — NRR komponenter</div>
+        <canvas id="wfChart" height="60"></canvas>
+      </div>
+      <div class="acc-item">
+        <div class="acc-hdr" onclick="toggleAcc(this)">📦 Startomsetning <span class="chev">▼</span></div>
+        <div class="acc-body"><div class="tscroll"><table class="dt"><thead><tr><th>Kunde</th><th>Region</th><th>Segment</th><th class="r">Startomsetning</th></tr></thead><tbody id="acc-start"></tbody></table></div></div>
+      </div>
+      <div class="acc-item">
+        <div class="acc-hdr" onclick="toggleAcc(this)">📈 Ekspansjon <span class="chev">▼</span></div>
+        <div class="acc-body">
+          <div class="g g21">
+            <div class="tscroll"><table class="dt"><thead><tr><th>Kunde</th><th>Region</th><th class="r">Start</th><th class="r">Nå</th><th class="r" style="color:var(--green)">Vekst kr</th><th class="r" style="color:var(--green)">Vekst %</th></tr></thead><tbody id="acc-exp"></tbody></table></div>
+            <canvas id="expChart" height="200"></canvas>
+          </div>
+        </div>
+      </div>
+      <div class="acc-item">
+        <div class="acc-hdr" onclick="toggleAcc(this)">📉 Kontraksjon <span class="chev">▼</span></div>
+        <div class="acc-body"><div class="tscroll"><table class="dt"><thead><tr><th>Kunde</th><th>Region</th><th class="r">Start</th><th class="r">Nå</th><th class="r" style="color:var(--red)">Nedgang kr</th><th class="r" style="color:var(--red)">Nedgang %</th></tr></thead><tbody id="acc-cont"></tbody></table></div></div>
+      </div>
+      <div class="acc-item">
+        <div class="acc-hdr" onclick="toggleAcc(this)">❌ Churn <span class="chev">▼</span></div>
+        <div class="acc-body"><div class="tscroll"><table class="dt"><thead><tr><th>Kunde</th><th>Region</th><th class="r">Startomsetning</th><th>Churndato</th><th class="r" style="color:var(--red)">Omsetning tapt</th></tr></thead><tbody id="acc-churn"></tbody></table></div></div>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<script>
+// ── Data ──────────────────────────────────────────────────────
+const REGIONS = ['Bergen','Oslo','Stavanger','Trondheim','Tromsø'];
+const SEGMENTS = ['Hotell med restaurant','Hotell uten restaurant','Restaurant','Café & Bar','Private events','Catering'];
+const ROLES = ['Servitør','Bartender','Kokk','Kjøkkenassistent','Event crew','Resepsjon'];
+const REG_COL = {'Bergen':'#0e7490','Oslo':'#7c3aed','Stavanger':'#be185d','Trondheim':'#b45309','Tromsø':'#166534'};
+const MONTHS18 = ['Jan 25','Feb 25','Mar 25','Apr 25','Mai 25','Jun 25','Jul 25','Aug 25','Sep 25','Okt 25','Nov 25','Des 25','Jan 26','Feb 26','Mar 26','Apr 26','Mai 26','Jun 26'];
+
+const CUST_NAMES = [
+  'Theatercaféen','Hotel Continental','Bryggen Tracteur','Scandic Bergen City','Kulturhuset Oslo',
+  'Fisketorget Stavanger','Maaemo','Clarion Hotel Oslo','Radisson Blu Bergen','Smalhans Oslo',
+  'Onda Bergen','Lysverket Bergen','USF Verftet','Sabi Omakase','Renaa Restauranter',
+  'Fløyen Folkerestaur.','Munchies Oslo','Oslo Catering AS','Bare Restaurant Bergen','Grand Hotel Stavanger',
+  'Ølhallen Stavanger','Bergen Catering Co.','Stavanger Konserthus','Nedre Foss Gård','Egon Gruppen',
+  'Nordic Choice Hotels','Cornelia Restaurant','Brasserie Paleo','Kafe Oslo','Trondheim Kongress.',
+  'Tromsø Arktisk Mat','Fornebu Lounge','Aker Brygge Bar','Torggata Diner','Skybar Bergen',
+  'Peppes Pizza Stav.','Rorbua Tromsø','First Hotel Trondheim','Solsiden Bergen','Happolati Oslo'
+];
+
+let _s = 123456789;
+function sr() { _s = (_s*1664525+1013904223)&0xffffffff; return Math.abs(_s)/2147483648; }
+function sri(a,b) { return Math.floor(sr()*(b-a+1))+a; }
+
+const CUSTS = CUST_NAMES.map((name,i) => {
+  _s = i*9999+1;
+  return {
+    id:i, name,
+    region: REGIONS[i%REGIONS.length],
+    segment: SEGMENTS[i%SEGMENTS.length],
+    baseRev: sri(18000,180000),
+    nps: sri(5,10),
+    shiftsPerMonth: sri(2,22),
+    daysSinceShift: sri(0,400),
+    nrrRole: i<14?'expansion':i<24?'contraction':i<30?'churn':i<34?'inactive6m':'stable',
+    lastChurnDate: i>=24&&i<30 ? new Date(2026,sri(0,4),sri(1,28)) : null,
+    churnBucket: i>=24&&i<30 ? (i<26?30:i<28?60:90) : null,
+    onboarded: new Date(2026,sri(0,5),sri(1,28)),
+    inactiveMths: i>=30&&i<34 ? sri(6,11) : 0
+  };
+});
+
+function monthlyRev(c,m) {
+  if(c.nrrRole==='churn' && m>=14) return 0;
+  if(c.nrrRole==='inactive6m' && m>=12) return 0;
+  const trend = c.nrrRole==='expansion' ? 1+m*0.018 : c.nrrRole==='contraction' ? 1-m*0.012 : 1;
+  _s = c.id*1000+m*31+777;
+  return Math.round(c.baseRev*trend*(0.88+sr()*0.24));
+}
+
+const CUST_DATA = CUSTS.map(c => ({
+  ...c,
+  revStart: monthlyRev(c,0),
+  revNow:   monthlyRev(c,17),
+  revHistory: MONTHS18.map((_,m) => monthlyRev(c,m))
+}));
+
+const churned    = CUST_DATA.filter(c => c.nrrRole==='churn');
+const inactive6m = CUST_DATA.filter(c => c.nrrRole==='inactive6m');
+const active     = CUST_DATA.filter(c => c.nrrRole!=='churn' && c.nrrRole!=='inactive6m');
+
+let period = 'month';
+function pm() { return {month:1,quarter:3,year:12}[period]||1; }
+function periodLabel() { return {month:'Juni 2026',quarter:'Q2 2026',year:'2026 (YTD)'}[period]||'Egendefinert'; }
+
+function kr(n) { return new Intl.NumberFormat('no-NO',{maximumFractionDigits:0}).format(Math.round(n))+' kr'; }
+function krk(n) { return n>=1000000?(n/1000000).toFixed(1).replace('.',',')+' M kr':n>=1000?(n/1000).toFixed(0)+' k kr':kr(n); }
+function dc(id,t) { const e=document.getElementById(id); if(e) e.textContent=t; }
+function setDelta(id,val,inv=false) {
+  const e=document.getElementById(id); if(!e) return;
+  const pos = inv ? val<0 : val>=0;
+  e.className='kd '+(pos?'up':'dn');
+  e.textContent=(val>=0?'↑ +':'↓ ')+Math.abs(val).toFixed(1)+'%';
+}
+function regPill(r) { return '<span class="pill" style="background:'+REG_COL[r]+'18;color:'+REG_COL[r]+';font-weight:700">'+r+'</span>'; }
+function fmtDate(d) { return d instanceof Date ? d.toLocaleDateString('no-NO',{day:'numeric',month:'short',year:'2-digit'}) : d; }
+
+function varselCell(c) {
+  const pct = c.revStart>0 ? (c.revNow-c.revStart)/c.revStart*100 : 0;
+  if(pct < -10) return '<span class="warn-dot w-red"></span><span style="font-size:10px;color:var(--red);font-weight:700">Nedgang '+Math.abs(pct).toFixed(0)+'% siste mnd</span>';
+  if(pct < 0)   return '<span class="warn-dot w-ora"></span><span style="font-size:10px;color:#f59e0b;font-weight:600">Stabil nedgang</span>';
+  return '<span class="warn-dot w-gry"></span><span style="font-size:10px;color:var(--g400)">Ingen endring</span>';
+}
+
+// ── Sort (data-attribute driven) ──────────────────────────────
+document.addEventListener('click', e => {
+  const th = e.target.closest('th[data-col]');
+  if(!th) return;
+  const tid = th.dataset.tid;
+  const col = parseInt(th.dataset.col);
+  const num = th.dataset.num === '1';
+  const tbody = document.getElementById(tid);
+  if(!tbody) return;
+  const key = tid+col;
+  if(!th._asc) th._asc = true; else th._asc = !th._asc;
+  const rows = Array.from(tbody.querySelectorAll('tr'));
+  rows.sort((a,b) => {
+    const av = (a.cells[col]?.textContent||'').trim().replace(/[^\d.,-]/g,'');
+    const bv = (b.cells[col]?.textContent||'').trim().replace(/[^\d.,-]/g,'');
+    if(num) { const an=parseFloat(av.replace(',','.'))||0, bn=parseFloat(bv.replace(',','.'))||0; return th._asc ? bn-an : an-bn; }
+    return th._asc ? bv.localeCompare(av,'no') : av.localeCompare(bv,'no');
+  });
+  rows.forEach(r => tbody.appendChild(r));
+});
+
+// ── KPIs ──────────────────────────────────────────────────────
+function renderKPIs() {
+  const p = pm();
+  const total = CUST_DATA.length;
+
+  // Aktive kunder
+  dc('k-active', active.length);
+  setDelta('k-active-d', 3.8);
+  dc('k-total', total);
+  const andel = +(active.length / total * 100).toFixed(1);
+  const andelEl = document.getElementById('k-andel');
+  const andelPill = document.getElementById('k-andel-pill');
+  if(andelEl) andelEl.textContent = andel + '%';
+  if(andelEl) andelEl.style.color = andel >= 70 ? 'var(--green)' : andel >= 50 ? 'var(--yellow)' : 'var(--red)';
+  if(andelPill) {
+    andelPill.textContent = andel >= 70 ? 'God andel' : andel >= 50 ? 'Middels' : 'Lav andel';
+    andelPill.className = 'pill ' + (andel >= 70 ? 'p-ok' : andel >= 50 ? 'p-warn' : 'p-red');
+  }
+
+  // Omsetning per kunde
+  const totalRev = CUST_DATA.reduce((s,c) => s + c.revNow * p, 0);
+  const activeRevs = active.map(c => c.revNow * p).sort((a,b) => a - b);
+  const avgActive = activeRevs.reduce((s,v) => s + v, 0) / activeRevs.length;
+  const trimN = Math.floor(activeRevs.length * 0.1);
+  const trimmed = activeRevs.slice(0, activeRevs.length - trimN); // remove top 10%
+  const avgTrim = trimmed.reduce((s,v) => s + v, 0) / trimmed.length;
+
+  dc('k-rev-total', krk(totalRev));
+  dc('k-avg-active', krk(avgActive));
+  setDelta('k-avg-active-d', 4.2);
+  dc('k-avg-trim', krk(avgTrim));
+  setDelta('k-avg-trim-d', 3.1);
+}
+
+// ── Churn modul ───────────────────────────────────────────────
+let churnWindow = 30;
+
+// Map churn bucket numbers (30/60/90) to day ranges
+function churnDaysForBucket(bucket) {
+  if(bucket === 30) return 30;
+  if(bucket === 60) return 60;
+  return 90;
+}
+
+function setChurnWindow(days, btn) {
+  churnWindow = days;
+  document.querySelectorAll('.tab-row .tbtn').forEach(b => b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  renderChurn();
+}
+
+function renderChurn() {
+  const p = pm();
+  const total = CUST_DATA.length;
+
+  // Filter churned customers in the selected window
+  // We map window days to bucket: 30→[30], 60→[30,60], 90→[30,60,90], 180/365→all
+  const inWindow = (c) => {
+    if(!c.churnBucket) return false;
+    const bucketDays = churnDaysForBucket(c.churnBucket);
+    return bucketDays <= churnWindow;
+  };
+  const windowCusts = churned.filter(inWindow).sort((a,b) => b.revStart - a.revStart);
+  const count = windowCusts.length;
+  const revLost = windowCusts.reduce((s,c) => s + c.revStart, 0) * p;
+  const churnPct = +(count / total * 100).toFixed(1);
+
+  // Previous period (simulate slightly lower)
+  const prevPct = +(churnPct * 0.88).toFixed(1);
+  const deltaPct = +((churnPct - prevPct)).toFixed(1);
+
+  // Update KPI chips
+  const pctEl = document.getElementById('ch-pct');
+  const pctPill = document.getElementById('ch-pct-pill');
+  if(pctEl) {
+    pctEl.textContent = churnPct + '%';
+    pctEl.style.color = churnPct < 3 ? 'var(--green)' : churnPct <= 7 ? 'var(--yellow)' : 'var(--red)';
+  }
+  if(pctPill) {
+    pctPill.textContent = churnPct < 3 ? 'Lavt ✓' : churnPct <= 7 ? 'Moderat' : 'Høyt ⚠️';
+    pctPill.className = 'pill ' + (churnPct < 3 ? 'p-ok' : churnPct <= 7 ? 'p-warn' : 'p-red');
+  }
+  dc('ch-count', count);
+  dc('ch-rev', krk(revLost));
+  dc('ch-prev', prevPct + '%');
+  setDelta('ch-prev-d', deltaPct, true);
+
+  // Scrollable customer list
+  const listEl = document.getElementById('ch-list');
+  if(!listEl) return;
+  if(windowCusts.length === 0) {
+    listEl.innerHTML = '<div style="padding:16px;text-align:center;color:var(--green);font-weight:600;font-size:12px">Ingen churn i denne perioden ✓</div>';
+    return;
+  }
+  listEl.innerHTML = windowCusts.map((c, i) => {
+    const bg = i % 2 === 0 ? '#fff' : 'var(--g50)';
+    const churnD = c.lastChurnDate ? fmtDate(c.lastChurnDate) : '—';
+    return '<div style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:'+bg+';border-bottom:1px solid var(--g100)">' +
+      '<div style="flex:1;font-weight:600;font-size:12px">'+c.name+'</div>' +
+      '<div>'+regPill(c.region)+'</div>' +
+      '<div style="font-size:11px;color:var(--g400);white-space:nowrap">'+churnD+'</div>' +
+      '<div style="font-weight:700;color:var(--red);font-size:12px;white-space:nowrap">−'+krk(c.revStart*p)+'</div>' +
+    '</div>';
+  }).join('');
+}
+
+// ── Kunder reddet ─────────────────────────────────────────────
+function renderReddet() {
+  const saved = CUST_DATA.filter(c => c.nrrRole==='stable' && c.daysSinceShift>160 && c.revNow>0)
+    .sort((a,b) => b.daysSinceShift-a.daysSinceShift).slice(0,10);
+  document.getElementById('tb-reddet').innerHTML = saved.map(c => {
+    const mths = Math.round(c.daysSinceShift/30);
+    const date = new Date(2026,Math.floor(c.id%6),Math.floor(c.id%28)+1);
+    return '<tr><td style="font-weight:600">'+c.name+'</td><td>'+regPill(c.region)+'</td>'+
+      '<td class="r"><span class="pill p-warn">'+mths+' mnd</span></td>'+
+      '<td class="r">'+krk(c.revStart*0.85*pm())+'</td>'+
+      '<td class="r" style="color:var(--green);font-weight:700">'+krk(c.revNow*pm())+'</td>'+
+      '<td style="font-size:11px">'+fmtDate(date)+'</td></tr>';
+  }).join('');
+}
+
+// ── Faresone ──────────────────────────────────────────────────
+function renderFare() {
+  const custs = CUST_DATA.filter(c => c.nrrRole!=='churn' && c.daysSinceShift>=300)
+    .sort((a,b) => b.daysSinceShift-a.daysSinceShift);
+  document.getElementById('tb-fare').innerHTML = custs.map(c =>
+    '<tr><td style="font-weight:600">'+c.name+'</td><td>'+regPill(c.region)+'</td>'+
+    '<td class="r"><span class="pill p-red">'+c.daysSinceShift+' dg</span></td>'+
+    '<td class="r" style="color:var(--red);font-weight:700">'+krk(c.baseRev*pm())+'</td>'+
+    '<td>'+varselCell(c)+'</td></tr>'
+  ).join('');
+}
+
+// ── Vakanser ──────────────────────────────────────────────────
+const VAK_DATA = (function() {
+  const rows = [];
+  CUST_NAMES.slice(0,20).forEach((n,i) => {
+    _s = i*777+42;
+    const reg = REGIONS[i%REGIONS.length];
+    const cnt = sri(1,5);
+    const d = new Date(2026,5,4+sri(0,6));
+    rows.push({cust:n,region:reg,role:ROLES[i%ROLES.length],cnt,date:d,hour:sri(8,22),rev:cnt*sri(1800,3800)});
+  });
+  return rows.sort((a,b)=>a.date-b.date);
+})();
+
+let vakRegs = new Set(REGIONS);
+function renderVakanser() {
+  const chips = document.getElementById('vak-chips');
+  if(!chips.hasChildNodes()) {
+    REGIONS.forEach(r => {
+      const c = document.createElement('span');
+      c.className='chip on'; c.dataset.r=r;
+      c.style.background=REG_COL[r]+'22'; c.style.color=REG_COL[r];
+      c.textContent=r;
+      c.onclick = () => {
+        vakRegs.has(r)?vakRegs.delete(r):vakRegs.add(r);
+        c.classList.toggle('on',vakRegs.has(r));
+        c.classList.toggle('off',!vakRegs.has(r));
+        renderVakTable();
+      };
+      chips.appendChild(c);
+    });
+  }
+  renderVakTable();
+}
+function renderVakTable() {
+  const rows = VAK_DATA.filter(v=>vakRegs.has(v.region));
+  document.getElementById('tb-vak').innerHTML = rows.map(v =>
+    '<tr><td style="font-weight:600">'+v.cust+'</td><td>'+regPill(v.region)+'</td>'+
+    '<td><span class="pill p-neu">'+v.role+'</span></td>'+
+    '<td class="r"><span class="pill '+(v.cnt>=3?'p-red':v.cnt===2?'p-warn':'p-ok')+'">'+v.cnt+'</span></td>'+
+    '<td style="font-size:11px">'+fmtDate(v.date)+'</td>'+
+    '<td style="font-size:11px">'+v.hour.toString().padStart(2,'0')+':00</td>'+
+    '<td class="r" style="color:var(--green);font-weight:700">'+krk(v.rev)+'</td></tr>'
+  ).join('');
+}
+
+// ── 6 mnd inaktive ────────────────────────────────────────────
+function render6mnd() {
+  const MND_LABELS = ['Jan 25','Feb 25','Mar 25','Apr 25','Mai 25','Jun 25','Jul 25','Aug 25','Sep 25','Okt 25','Nov 25','Des 25'];
+  document.getElementById('tb-6mnd').innerHTML = inactive6m
+    .sort((a,b)=>b.revStart-a.revStart)
+    .map(c => {
+      const lastMth = MND_LABELS[Math.max(0,12-c.inactiveMths-1)];
+      return '<tr><td style="font-weight:600">'+c.name+'</td><td>'+regPill(c.region)+'</td>'+
+        '<td style="font-size:11px">'+c.segment+'</td>'+
+        '<td style="font-size:11px;color:var(--g400)">'+lastMth+'</td>'+
+        '<td class="r">'+krk(c.revStart)+'</td>'+
+        '<td class="r" style="color:var(--red);font-weight:700">'+krk(c.revStart*6)+'</td></tr>';
+    }).join('');
+}
+
+// ── Nysalg ────────────────────────────────────────────────────
+let charts = {};
+function destroyChart(k) { if(charts[k]) { charts[k].destroy(); delete charts[k]; } }
+
+function renderNysalg() {
+  const newC = active.filter(c => {
+    const d = c.onboarded;
+    return d >= new Date(2026,4,1) && d <= new Date(2026,5,30);
+  }).sort((a,b) => b.revNow-a.revNow);
+  document.getElementById('tb-ny').innerHTML = newC.map(c =>
+    '<tr><td style="font-weight:600">'+c.name+'</td><td>'+regPill(c.region)+'</td>'+
+    '<td style="font-size:11px">'+c.segment+'</td>'+
+    '<td style="font-size:11px">'+fmtDate(c.onboarded)+'</td>'+
+    '<td class="r" style="color:var(--orange);font-weight:700">'+krk(c.revNow*pm())+'</td>'+
+    '<td class="r">'+Math.round(c.shiftsPerMonth*pm())+'</td></tr>'
+  ).join('');
+
+  // Cohort chart
+  destroyChart('cohort');
+  const ageOf = (c,m) => Math.max(0,(new Date(2025,6+m,1)-c.onboarded)/2629800000);
+  const bucketOf = age => age<=1?'0-30':age<=2?'30-60':age<=3?'60-90':'90+';
+  const cohortCols = {'0-30':'rgba(124,58,237,.75)','30-60':'rgba(14,165,233,.75)','60-90':'rgba(16,185,129,.75)','90+':'rgba(245,158,11,.75)'};
+  const datasets = Object.entries(cohortCols).map(([k,col]) => ({
+    label:k+' dager',
+    data: MONTHS18.map((_,m) => Math.round(active.filter(c=>bucketOf(ageOf(c,m))===k).reduce((s,c)=>s+monthlyRev(c,m),0)/1000)),
+    backgroundColor:col, stack:'s', borderRadius:2
+  }));
+  charts['cohort'] = new Chart(document.getElementById('cohortChart').getContext('2d'),{
+    type:'bar', data:{labels:MONTHS18,datasets},
+    options:{responsive:true,interaction:{mode:'index',intersect:false},plugins:{legend:{display:false}},
+      scales:{x:{grid:{display:false},ticks:{font:{size:9},color:'#aaa',maxRotation:30}},
+              y:{stacked:true,grid:{color:'#f5f5f5'},ticks:{font:{size:9},color:'#aaa',callback:v=>v+'k'}}}}
+  });
+}
+
+// ── Kundetopper ───────────────────────────────────────────────
+let mndTopN = 10;
+
+function setMndTop(n, btn) {
+  mndTopN = n;
+  // Only toggle the Topp 10 / Topp 20 buttons (not the preset ones)
+  document.querySelectorAll('#s-topp .tbtn:not([data-preset])').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderToppers();
+}
+
+function setToppPreset(preset, btn) {
+  const now = new Date(2026, 5, 30); // Jun 30 2026
+  let from, to;
+  if(preset === 'month') {
+    from = new Date(2026, 5, 1); to = new Date(2026, 5, 30);
+  } else if(preset === 'quarter') {
+    from = new Date(2026, 3, 1); to = new Date(2026, 5, 30);
+  } else if(preset === 'ytd') {
+    from = new Date(2026, 0, 1); to = new Date(2026, 5, 30);
+  } else { // 12 mnd
+    from = new Date(2025, 6, 1); to = new Date(2026, 5, 30);
+  }
+  const fmt = d => d.toISOString().slice(0,10);
+  document.getElementById('topp-from').value = fmt(from);
+  document.getElementById('topp-to').value = fmt(to);
+  // Update active state on preset buttons only
+  document.querySelectorAll('#s-topp .tbtn[data-preset]').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderToppers();
+}
+// Map a date range to a month index (0=Jan25 … 17=Jun26)
+function dateRangeToMonths(fromStr, toStr) {
+  const origin = new Date(2025, 0, 1);
+  const from = new Date(fromStr);
+  const to   = new Date(toStr);
+  const months = [];
+  for(let m = 0; m < 18; m++) {
+    const mStart = new Date(2025, m, 1);
+    const mEnd   = new Date(2025, m+1, 0);
+    if(mStart <= to && mEnd >= from) months.push(m);
+  }
+  return months;
+}
+
+function fmtShort(dateStr) {
+  const d = new Date(dateStr);
+  return d.toLocaleDateString('no-NO', {day:'numeric', month:'short', year:'numeric'});
+}
+
+function renderToppers() {
+  const fromStr = document.getElementById('topp-from')?.value || '2026-01-01';
+  const toStr   = document.getElementById('topp-to')?.value   || '2026-06-30';
+
+  // Update label
+  const lbl = document.getElementById('topp-period-lbl');
+  if(lbl) lbl.textContent = fmtShort(fromStr) + ' – ' + fmtShort(toStr);
+
+  const months     = dateRangeToMonths(fromStr, toStr);
+  const prevMonths = months.map(m => m - months.length).filter(m => m >= 0);
+
+  const rankColor = i => i===0?'#f59e0b':i===1?'#94a3b8':i===2?'#b45309':'#ddd';
+
+  const revInRange = (c, mths) =>
+    mths.reduce((s, m) => s + monthlyRev(c, m), 0);
+
+  const ranked = active
+    .map(c => ({
+      ...c,
+      periodRev:  revInRange(c, months),
+      prevRev:    revInRange(c, prevMonths)
+    }))
+    .sort((a,b) => b.periodRev - a.periodRev)
+    .slice(0, mndTopN);
+
+  document.getElementById('tb-mnd').innerHTML = ranked.map((c, i) => {
+    const diff = c.periodRev - c.prevRev;
+    const pct  = c.prevRev > 0 ? diff / c.prevRev * 100 : 0;
+    return '<tr>' +
+      '<td style="font-size:13px;font-weight:800;color:'+rankColor(i)+'">'+(i+1)+'</td>' +
+      '<td style="font-weight:600">'+c.name+'</td>' +
+      '<td>'+regPill(c.region)+'</td>' +
+      '<td class="r" style="color:var(--orange);font-weight:700">'+krk(c.periodRev)+'</td>' +
+      '<td class="r" style="color:'+(diff>=0?'var(--green)':'var(--red)')+';font-weight:600">'+(diff>=0?'+':'')+krk(diff)+'</td>' +
+      '<td class="r"><span class="kd '+(pct>=0?'up':'dn')+'">'+(pct>=0?'↑ +':'↓ ')+Math.abs(pct).toFixed(1)+'%</span></td>' +
+    '</tr>';
+  }).join('');
+}
+
+// ── NRR ───────────────────────────────────────────────────────
+function renderNRR() {
+  const p = pm();
+  const startTotal = CUST_DATA.reduce((s,c)=>s+c.revStart*p,0);
+  const expansion  = CUST_DATA.filter(c=>c.nrrRole==='expansion').reduce((s,c)=>s+(c.revNow-c.revStart)*p,0);
+  const contraction= Math.abs(CUST_DATA.filter(c=>c.nrrRole==='contraction').reduce((s,c)=>s+(c.revNow-c.revStart)*p,0));
+  const churnLost  = churned.reduce((s,c)=>s+c.revStart*p,0);
+  const endTotal   = startTotal+expansion-contraction-churnLost;
+  const nrr = +(endTotal/startTotal*100).toFixed(1);
+
+  const nEl = document.getElementById('nrr-val');
+  const eEl = document.getElementById('nrr-expl');
+  nEl.textContent = nrr.toFixed(1)+'%';
+  let expl,col,bg;
+  if(nrr<100){expl='Eksisterende kunder genererer mindre omsetning — selv uten å slutte';col='#dc2626';bg='#fef2f2';}
+  else if(nrr===100){expl='Nullpunktet. Churn og ekspansjon kansellerer hverandre ut';col='#ca8a04';bg='#fefce8';}
+  else if(nrr<=105){expl='Svak vekst i kundeportefølje og aktivitet';col='#ca8a04';bg='#fefce8';}
+  else if(nrr<=115){expl='Bærekraftig vekst — kundeporteføljen og nysalg øker mer enn kontraksjon og churn';col='var(--orange)';bg='#fff4ed';}
+  else{expl='Selskapet vokser trygt uten nysalg';col='#22c55e';bg='#f0fdf4';}
+  nEl.style.color=col; eEl.style.background=bg; eEl.style.color=col; eEl.textContent=expl;
+
+  destroyChart('wf');
+  charts['wf'] = new Chart(document.getElementById('wfChart').getContext('2d'),{
+    type:'bar',
+    data:{labels:['Startomsetning','+ Ekspansjon','− Kontraksjon','− Churn','Sluttomsetning'],
+    datasets:[{data:[startTotal,expansion,-contraction,-churnLost,endTotal].map(v=>Math.round(v/1000)),
+    backgroundColor:['#343434','#22c55e','#f59e0b','#dc2626',nrr>=105?'#FE7322':'#dc2626'],borderRadius:4}]},
+    options:{responsive:true,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>krk(ctx.parsed.y*1000)}}},
+    scales:{x:{grid:{display:false},ticks:{font:{size:10}}},y:{grid:{color:'#f5f5f5'},ticks:{font:{size:9},callback:v=>v+'k'}}}}
+  });
+
+  document.getElementById('acc-start').innerHTML = active.sort((a,b)=>b.revStart-a.revStart)
+    .map(c=>'<tr><td style="font-weight:600">'+c.name+'</td><td>'+regPill(c.region)+'</td><td style="font-size:11px">'+c.segment+'</td><td class="r">'+krk(c.revStart*p)+'</td></tr>').join('');
+
+  const expC = CUST_DATA.filter(c=>c.nrrRole==='expansion').sort((a,b)=>(b.revNow-b.revStart)-(a.revNow-a.revStart));
+  document.getElementById('acc-exp').innerHTML = expC.map(c=>{
+    const vekst=(c.revNow-c.revStart)*p;const pct=+((c.revNow-c.revStart)/c.revStart*100).toFixed(1);
+    return '<tr><td style="font-weight:600">'+c.name+'</td><td>'+regPill(c.region)+'</td><td class="r">'+krk(c.revStart*p)+'</td><td class="r">'+krk(c.revNow*p)+'</td><td class="r" style="color:var(--green);font-weight:700">+'+krk(vekst)+'</td><td class="r" style="color:var(--green);font-weight:700">+'+pct+'%</td></tr>';
+  }).join('');
+  destroyChart('exp');
+  const top10=expC.slice(0,10);
+  charts['exp'] = new Chart(document.getElementById('expChart').getContext('2d'),{
+    type:'bar',data:{labels:top10.map(c=>c.name.split(' ')[0]),datasets:[{data:top10.map(c=>Math.round((c.revNow-c.revStart)*p/1000)),backgroundColor:'#22c55e',borderRadius:4}]},
+    options:{indexAxis:'y',responsive:true,plugins:{legend:{display:false}},scales:{x:{grid:{color:'#f5f5f5'},ticks:{font:{size:9},callback:v=>v+'k'}},y:{grid:{display:false},ticks:{font:{size:9}}}}}
+  });
+
+  const contC = CUST_DATA.filter(c=>c.nrrRole==='contraction').sort((a,b)=>(a.revNow-a.revStart)-(b.revNow-b.revStart));
+  document.getElementById('acc-cont').innerHTML = contC.map(c=>{
+    const ned=(c.revNow-c.revStart)*p; const pct=+((c.revNow-c.revStart)/c.revStart*100).toFixed(1);
+    return '<tr><td style="font-weight:600">'+c.name+'</td><td>'+regPill(c.region)+'</td><td class="r">'+krk(c.revStart*p)+'</td><td class="r">'+krk(c.revNow*p)+'</td><td class="r" style="color:var(--red);font-weight:700">'+krk(ned)+'</td><td class="r" style="color:var(--red);font-weight:700">'+pct+'%</td></tr>';
+  }).join('');
+
+  document.getElementById('acc-churn').innerHTML = churned.sort((a,b)=>b.revStart-a.revStart).map(c=>
+    '<tr><td style="font-weight:600">'+c.name+'</td><td>'+regPill(c.region)+'</td>'+
+    '<td class="r">'+krk(c.revStart*p)+'</td>'+
+    '<td style="font-size:11px">'+(c.lastChurnDate?fmtDate(c.lastChurnDate):'—')+'</td>'+
+    '<td class="r" style="color:var(--red);font-weight:700">'+krk(c.revStart*p)+'</td></tr>'
+  ).join('');
+}
+
+// ── Accordion ─────────────────────────────────────────────────
+function toggleAcc(hdr) {
+  hdr.classList.toggle('open');
+  hdr.nextElementSibling.classList.toggle('open');
+}
+
+// ── Period ────────────────────────────────────────────────────
+function setPeriod(p,btn) {
+  period=p;
+  document.querySelectorAll('.pbtn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  dc('period-badge',periodLabel());
+  renderAll();
+}
+function setCustom() {
+  period='custom';
+  document.querySelectorAll('.pbtn').forEach(b=>b.classList.remove('active'));
+  dc('period-badge','Egendefinert');
+  renderAll();
+}
+
+// ── Sidebar scroll ────────────────────────────────────────────
+window.addEventListener('scroll', () => {
+  const ids=['s1','s2','s-6mnd','s-vakans','s-nysalg','s-topp','s4'];
+  let cur='s1';
+  ids.forEach(id=>{const e=document.getElementById(id);if(e&&e.getBoundingClientRect().top<=110)cur=id;});
+  document.querySelectorAll('.nl').forEach(l=>l.classList.toggle('active',l.getAttribute('href')==='#'+cur));
+});
+
+// ── Init ──────────────────────────────────────────────────────
+function renderAll() {
+  renderKPIs(); renderChurn(); renderReddet(); renderFare();
+  renderVakanser(); render6mnd(); renderNysalg(); renderToppers(); renderNRR();
+}
+renderAll();
+</script>
+</body>
+</html>
