@@ -269,7 +269,7 @@ canvas{max-width:100%}
               <th data-col="1" data-tid="tb-fare">Region ↕</th>
               <th class="r" data-col="2" data-num="1" data-tid="tb-fare">Dager siden ↕</th>
               <th class="r" data-col="3" data-num="1" data-tid="tb-fare">Omsetn. i fare ↕</th>
-              <th>Varsel</th>
+              <th>Notat</th>
             </tr></thead>
             <tbody id="tb-fare"></tbody></table>
           </div>
@@ -673,15 +673,23 @@ function renderReddet() {
 }
 
 // ── Faresone ──────────────────────────────────────────────────
+const fareNotes = {};
+
 function renderFare() {
   const custs = CUST_DATA.filter(c => c.nrrRole!=='churn' && c.daysSinceShift>=300)
     .sort((a,b) => b.daysSinceShift-a.daysSinceShift);
-  document.getElementById('tb-fare').innerHTML = custs.map(c =>
-    '<tr><td style="font-weight:600">'+c.name+'</td><td>'+regPill(c.region)+'</td>'+
-    '<td class="r"><span class="pill p-red">'+c.daysSinceShift+' dg</span></td>'+
-    '<td class="r" style="color:var(--red);font-weight:700">'+krk(c.baseRev*pm())+'</td>'+
-    '<td>'+varselCell(c)+'</td></tr>'
-  ).join('');
+  document.getElementById('tb-fare').innerHTML = custs.map(c => {
+    const noteId = 'note-fare-'+c.id;
+    const savedNote = fareNotes[c.name] || '';
+    return '<tr><td style="font-weight:600">'+c.name+'</td><td>'+regPill(c.region)+'</td>'+
+      '<td class="r"><span class="pill p-red">'+c.daysSinceShift+' dg</span></td>'+
+      '<td class="r" style="color:var(--red);font-weight:700">'+krk(c.baseRev*pm())+'</td>'+
+      '<td><input id="'+noteId+'" type="text" value="'+savedNote.replace(/"/g,'&quot;')+'" placeholder="Skriv notat..." '+
+        'oninput="fareNotes[\''+c.name.replace(/'/g,"\\'")+'\']=this.value" '+
+        'style="width:100%;padding:4px 8px;border:1px solid var(--g200);border-radius:5px;font-size:11px;font-family:inherit;background:var(--g50);color:var(--dark);outline:none" '+
+        'onfocus="this.style.borderColor=\'var(--orange)\'" onblur="this.style.borderColor=\'var(--g200)\'"></td>'+
+    '</tr>';
+  }).join('');
 }
 
 // ── Vakanser ──────────────────────────────────────────────────
